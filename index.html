@@ -4,346 +4,281 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Анализатор времени реагирования ТО</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary: #2563eb;
-            --primary-hover: #1d4ed8;
-            --bg: #f8fafc;
-            --card-bg: #ffffff;
-            --text: #1e293b;
-            --text-light: #64748b;
-            --border: #e2e8f0;
-            --success: #10b981;
-            --danger: #ef4444;
-            --warning: #f59e0b;
+            --primary: #D11A5B;
+            --primary-hover: #B8154F;
+            --primary-soft: rgba(209, 26, 91, 0.08);
+            --dark: #1C1C1E;
+            --dark-hover: #2C2C2E;
+            --bg: #FFFFFF;
+            --bg-secondary: #F5F5F7;
+            --bg-tertiary: #FAFAFA;
+            --text: #1C1C1E;
+            --text-light: #6B7280;
+            --text-muted: #9CA3AF;
+            --border: #E5E7EB;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+            --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
+            --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.08);
         }
+
+        * { box-sizing: border-box; }
 
         body {
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-            background-color: var(--bg);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background-color: var(--bg-secondary);
             color: var(--text);
             margin: 0;
-            padding: 20px;
-            line-height: 1.5;
+            padding: 24px;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
         }
 
-        .container {
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-
-        header {
-            text-align: center;
-            margin-bottom: 30px;
-        }
+        .container { max-width: 1600px; margin: 0 auto; }
+        header { margin-bottom: 20px; padding: 0; }
 
         header h1 {
-            color: var(--primary);
-            margin-bottom: 10px;
+            color: var(--text);
+            margin: 0 0 4px;
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
         }
 
-        .description {
-            color: var(--text-light);
-            max-width: 800px;
-            margin: 0 auto 20px;
-        }
+        .description { color: var(--text-light); margin: 0; font-size: 0.9rem; font-weight: 400; }
+
+        .top-section { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; margin-bottom: 20px; }
 
         .upload-zone {
-            background: var(--card-bg);
-            border: 2px dashed var(--border);
-            border-radius: 12px;
-            padding: 40px;
+            background: var(--bg);
+            border: 2px dashed var(--primary);
+            border-radius: 20px;
+            padding: 28px 24px;
             text-align: center;
-            transition: all 0.3s ease;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
             cursor: pointer;
-            margin-bottom: 30px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
         }
+
+        .upload-zone::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--primary-soft);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        .upload-zone:hover::before, .upload-zone.dragover::before { opacity: 1; }
 
         .upload-zone:hover, .upload-zone.dragover {
-            border-color: var(--primary);
-            background-color: #eff6ff;
+            border-color: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(209, 26, 91, 0.18);
         }
 
-        .upload-zone p {
-            color: var(--text-light);
-            margin: 10px 0;
+        .upload-zone svg { transition: transform 0.3s ease; color: var(--primary); position: relative; z-index: 1; }
+        .upload-zone:hover svg { transform: translateY(-4px) scale(1.05); }
+
+        .upload-zone h3 { color: var(--text); margin: 12px 0 4px; font-size: 1.05rem; font-weight: 600; position: relative; z-index: 1; }
+        .upload-zone p { color: var(--text-light); margin: 0; font-size: 0.85rem; position: relative; z-index: 1; }
+
+        .upload-zone .upload-hint {
+            display: inline-block;
+            margin-top: 12px;
+            padding: 6px 14px;
+            background: var(--primary);
+            color: white;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            position: relative;
+            z-index: 1;
+            transition: all 0.2s ease;
         }
 
-        .filters {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 15px;
-            padding: 15px;
-            background: #f1f5f9;
-            border-radius: 8px;
-            margin-bottom: 20px;
-        }
+        .upload-zone:hover .upload-hint { background: var(--primary-hover); }
+
+        .instructions { background: var(--bg); border-radius: 20px; padding: 20px 24px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+        .instructions h3 { margin: 0 0 8px; color: var(--text); font-size: 0.95rem; font-weight: 600; }
+        .instructions p { margin: 4px 0; color: var(--text-light); font-size: 0.85rem; padding-left: 8px; position: relative; }
+        .instructions p::before { content: ''; position: absolute; left: 0; top: 10px; width: 4px; height: 4px; background: var(--primary); border-radius: 50%; }
+
+        .section-card { background: var(--bg); border-radius: 20px; padding: 20px; margin-bottom: 16px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+        .section-card h2 { margin: 0 0 14px; font-size: 1rem; font-weight: 600; color: var(--text); }
+
+        .filters-header { font-weight: 600; color: var(--text); margin-right: 10px; font-size: 0.9rem; white-space: nowrap; }
+        .filters-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
         .filter-group {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
+            padding: 8px 14px;
+            background: var(--bg-tertiary);
+            border-radius: 14px;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
         }
 
-        .filter-group label {
-            font-size: 14px;
-            color: var(--text);
+        .filter-group:hover { background: var(--bg-secondary); border-color: var(--border); }
+        .filter-group label { font-size: 0.85rem; color: var(--text); cursor: pointer; font-weight: 500; user-select: none; white-space: nowrap; }
+
+        .toggle-switch {
+            position: relative;
+            width: 40px;
+            height: 24px;
+            background: var(--border);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            flex-shrink: 0;
         }
+
+        .toggle-switch.active { background: var(--primary); }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            top: 2px;
+            left: 2px;
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+        }
+
+        .toggle-switch.active::after { transform: translateX(16px); }
+
+        .filters-status {
+            width: 100%;
+            font-size: 0.8rem;
+            color: var(--primary);
+            margin-top: 10px;
+            display: none;
+            font-weight: 500;
+            padding: 10px 16px;
+            background: var(--primary-soft);
+            border-radius: 10px;
+            line-height: 1.5;
+        }
+
+        .button-groups { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 16px; align-items: flex-start; }
+
+        .button-group {
+            background: var(--bg);
+            border-radius: 16px;
+            padding: 14px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 200px;
+        }
+
+        .button-group-label { font-size: 0.7rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 2px; padding: 0 4px; }
+        .button-group-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+        .stats { font-size: 0.85rem; color: var(--text-light); font-weight: 500; padding: 10px 14px; background: var(--bg); border-radius: 12px; border: 1px solid var(--border); }
 
         .btn {
             background-color: var(--primary);
             color: white;
             border: none;
-            padding: 10px 20px;
-            border-radius: 6px;
-            font-size: 16px;
-            cursor: pointer;
-            transition: background 0.2s;
-            text-decoration: none;
-            display: inline-block;
-            margin: 0 5px;
-        }
-
-        .btn:hover {
-            background-color: var(--primary-hover);
-        }
-
-        .btn:disabled {
-            background-color: #94a3b8;
-            cursor: not-allowed;
-        }
-
-        .btn-success {
-            background-color: var(--success);
-        }
-        
-        .btn-success:hover {
-            background-color: #059669;
-        }
-
-        .btn-warning {
-            background-color: var(--warning);
-        }
-        
-        .btn-warning:hover {
-            background-color: #d97706;
-        }
-
-        .btn-executor {
-            background-color: #8b5cf6;
-        }
-        
-        .btn-executor:hover {
-            background-color: #7c3aed;
-        }
-
-        .actions {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-            flex-wrap: wrap;
-            gap: 10px;
-        }
-
-        .stats {
-            font-size: 14px;
-            color: var(--text-light);
-        }
-
-        .table-wrapper {
-            background: var(--card-bg);
+            padding: 10px 18px;
             border-radius: 12px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-            overflow-x: auto;
-            width: 100%;
-            display: none;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 14px;
-            min-width: 100%;
-            table-layout: fixed;
-        }
-
-        th, td {
-            padding: 12px 15px;
-            text-align: left;
-            border-bottom: 1px solid var(--border);
-            white-space: normal;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            max-width: 200px;
-        }
-
-        th {
-            background-color: #f1f5f9;
+            font-size: 0.85rem;
             font-weight: 600;
-            color: var(--text);
-            position: sticky;
-            top: 0;
-            min-width: 100px;
-        }
-
-        tr:hover {
-            background-color: #f8fafc;
-        }
-
-        .time-diff {
-            font-weight: bold;
-            color: var(--primary);
-        }
-
-        .time-error {
-            color: var(--danger);
-            font-weight: bold;
-        }
-
-        .loader {
-            display: none;
-            text-align: center;
-            margin: 20px 0;
-        }
-
-        .spinner {
-            border: 4px solid rgba(0, 0, 0, 0.1);
-            border-left-color: var(--primary);
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin: 0 auto;
-        }
-
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-
-        .alert {
-            padding: 12px 20px;
-            border-radius: 6px;
-            margin-bottom: 20px;
-            display: none;
-        }
-
-        .alert-warning {
-            background-color: #fef3c7;
-            border: 1px solid #f59e0b;
-            color: #92400e;
-        }
-
-        .alert-error {
-            background-color: #fee2e2;
-            border: 1px solid #ef4444;
-            color: #991b1b;
-        }
-
-        .instructions {
-            background: #e0f2fe;
-            border-radius: 8px;
-            padding: 15px;
-            margin-top: 20px;
-            border-left: 4px solid var(--primary);
-        }
-
-        .instructions h3 {
-            margin-top: 0;
-        }
-
-        .deleted-section {
-            margin-top: 30px;
-            display: none;
-        }
-
-        .deleted-header {
-            display: flex;
-            justify-content: space-between;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            text-decoration: none;
+            display: inline-flex;
             align-items: center;
-            margin-bottom: 10px;
+            gap: 6px;
+            white-space: nowrap;
+            font-family: inherit;
         }
 
-        .deleted-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 14px;
-            min-width: 100%;
-        }
+        .btn:hover { background-color: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(209, 26, 91, 0.25); }
+        .btn:active { transform: translateY(0); }
+        .btn:disabled { background-color: var(--border); color: var(--text-muted); cursor: not-allowed; box-shadow: none; transform: none; }
 
-        .deleted-table th, .deleted-table td {
-            padding: 10px 12px;
-            text-align: left;
-            border-bottom: 1px solid var(--border);
-        }
+        .btn-secondary { background-color: var(--dark); }
+        .btn-secondary:hover { background-color: var(--dark-hover); box-shadow: 0 4px 12px rgba(28, 28, 30, 0.25); }
 
-        .deleted-table th {
-            background-color: #f1f5f9;
-            font-weight: 600;
-        }
+        .btn-ghost { background-color: transparent; color: var(--text); border: 1px solid var(--border); }
+        .btn-ghost:hover { background-color: var(--bg-secondary); border-color: var(--text-muted); box-shadow: none; }
 
-        .restore-btn {
-            background-color: var(--success);
-            color: white;
-            border: none;
-            padding: 5px 10px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 14px;
-        }
+        .btn-success { background-color: var(--success); }
+        .btn-success:hover { background-color: #059669; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25); }
 
-        .restore-btn:hover {
-            background-color: #059669;
-        }
+        .btn-warning { background-color: var(--warning); }
+        .btn-warning:hover { background-color: #D97706; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25); }
 
-        .delete-checkbox {
-            width: 16px;
-            height: 16px;
-            cursor: pointer;
-        }
+        .btn-executor { background-color: #8B5CF6; }
+        .btn-executor:hover { background-color: #7C3AED; box-shadow: 0 4px 12px rgba(139, 92, 246, 0.25); }
 
-        .delete-column {
-            width: 50px;
-            text-align: center;
-        }
+        .table-wrapper { background: var(--bg); border-radius: 20px; box-shadow: var(--shadow-sm); overflow-x: auto; width: 100%; display: none; border: 1px solid var(--border); }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 100%; }
+        th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); white-space: normal; }
+        th { background-color: var(--bg-secondary); font-weight: 600; color: var(--text); position: sticky; top: 0; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.5px; z-index: 10; }
+        tr:hover { background-color: var(--bg-tertiary); }
+        tr:last-child td { border-bottom: none; }
+        .time-diff { font-weight: 600; color: var(--primary); }
+        .time-error { color: var(--danger); font-weight: 600; }
 
-        .filters-status {
-            font-size: 13px;
-            color: var(--text-light);
-            margin-top: 5px;
-            display: none;
-        }
-        
-        .executor-selector {
-            display: none;
-            background: var(--card-bg);
-            border-radius: 8px;
-            padding: 15px;
-            margin-top: 15px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-        
-        .executor-selector label {
-            margin-right: 10px;
-            font-size: 14px;
-        }
-        
-        .executor-selector select {
-            padding: 8px 12px;
-            border: 1px solid var(--border);
-            border-radius: 4px;
-            font-size: 14px;
-        }
-        
-        .executor-selector .btn {
-            margin-left: 10px;
-        }
-        
-        .executor-buttons {
-            display: flex;
-            gap: 10px;
-            margin-top: 10px;
+        .loader { display: none; text-align: center; margin: 24px 0; }
+        .spinner { border: 3px solid var(--border); border-left-color: var(--primary); border-radius: 50%; width: 40px; height: 40px; animation: spin 0.8s linear infinite; margin: 0 auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .alert { padding: 12px 16px; border-radius: 12px; margin-bottom: 16px; display: none; font-weight: 500; font-size: 0.85rem; }
+        .alert-warning { background-color: #FEF3C7; border: 1px solid var(--warning); color: #92400E; }
+        .alert-error { background-color: #FEE2E2; border: 1px solid var(--danger); color: #991B1B; }
+
+        .deleted-section { margin-top: 20px; display: none; }
+        .deleted-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .deleted-header h3 { margin: 0; font-size: 1rem; }
+        .deleted-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; background: var(--bg); border-radius: 16px; overflow: hidden; border: 1px solid var(--border); }
+        .deleted-table th, .deleted-table td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+        .deleted-table th { background-color: var(--bg-secondary); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; }
+        .restore-btn { background-color: var(--success); color: white; border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; font-weight: 600; transition: all 0.2s ease; font-family: inherit; }
+        .restore-btn:hover { background-color: #059669; transform: translateY(-1px); }
+        .delete-checkbox { width: 16px; height: 16px; cursor: pointer; accent-color: var(--primary); }
+        .delete-column { width: 50px; text-align: center; }
+
+        .stats-section { margin-top: 20px; display: none; }
+        .stats-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .summary-card { background: var(--bg); border-radius: 14px; padding: 16px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); text-align: center; }
+        .summary-card .label { font-size: 0.7rem; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+        .summary-card .value { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+        .summary-card .value.dark { color: var(--dark); }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; margin-top: 12px; }
+        .chart-card { background: var(--bg); border-radius: 16px; padding: 20px; box-shadow: var(--shadow-sm); border: 1px solid var(--border); }
+        .chart-card h3 { margin: 0 0 16px; color: var(--text); font-size: 0.9rem; font-weight: 600; }
+        .chart-container { position: relative; min-height: 260px; transition: height 0.3s ease; }
+
+        @media (max-width: 768px) {
+            body { padding: 16px 12px; }
+            header h1 { font-size: 1.4rem; }
+            .top-section { grid-template-columns: 1fr; }
+            .button-groups { flex-direction: column; }
+            .button-group { min-width: 100%; }
         }
     </style>
 </head>
@@ -352,22 +287,25 @@
 <div class="container">
     <header>
         <h1>Анализатор времени реагирования ТО</h1>
-        <p class="description">Загрузите CSV-файл с заявками для автоматического расчета времени работ. <strong>Важно: файл должен быть сохранен в кодировке UTF-8</strong></p>
+        <p class="description">Автоматический расчёт времени работ по заявкам из CSV. Файл должен быть в кодировке UTF-8.</p>
     </header>
 
-    <div class="instructions">
-        <h3>Как подготовить файл:</h3>
-        <p>1. Откройте файл в Excel</p>
-        <p>2. Перейдите в "Файл" → "Сохранить как" → Выберите "CSV (разделители - запятые)"</p>
-        <p>3. В появившемся окне убедитесь, что выбрана кодировка "UTF-8"</p>
-        <p>4. Сохраните файл и загрузите его в этот анализатор</p>
-    </div>
+    <div class="top-section">
+        <div class="upload-zone" id="dropZone">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            <h3>Загрузить CSV файл</h3>
+            <p>перетащите или нажмите для выбора</p>
+            <span class="upload-hint">Выбрать файл</span>
+            <input type="file" id="fileInput" accept=".csv" style="display: none;">
+        </div>
 
-    <div class="upload-zone" id="dropZone">
-        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#64748b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-        <h3>Перетащите CSV файл сюда</h3>
-        <p>или нажмите для выбора файла</p>
-        <input type="file" id="fileInput" accept=".csv" style="display: none;">
+        <div class="instructions">
+            <h3>📋 Как подготовить файл</h3>
+            <p>Откройте файл в Excel</p>
+            <p>"Файл" → "Сохранить как" → CSV</p>
+            <p>Кодировка: UTF-8</p>
+            <p>Загрузите в анализатор</p>
+        </div>
     </div>
 
     <div class="alert alert-warning" id="warningAlert"></div>
@@ -375,51 +313,56 @@
 
     <div class="loader" id="loader">
         <div class="spinner"></div>
-        <p>Обработка файла...</p>
+        <p style="margin-top: 12px; color: var(--text-light); font-size: 0.9rem;">Обработка файла...</p>
     </div>
 
-    <div class="filters" id="filters" style="display: none;">
-        <div class="filter-group">
-            <label>
-                <input type="checkbox" id="filterNoTO"> Удалить заявки без передачи в ТО и выхода из ТО
-            </label>
+    <div class="section-card" id="filtersCard" style="display: none;">
+        <div class="filters-row">
+            <span class="filters-header">Удалить заявки:</span>
+            <div class="filter-group">
+                <label for="toggleNoTO">без передачи в ТО</label>
+                <div class="toggle-switch" id="toggleNoTO"></div>
+            </div>
+            <div class="filter-group">
+                <label for="toggleNoExecutors">без исполнителей</label>
+                <div class="toggle-switch" id="toggleNoExecutors"></div>
+            </div>
+            <div class="filter-group">
+                <label for="toggleOnlyNonDAB">без выезда ДАБ</label>
+                <div class="toggle-switch" id="toggleOnlyNonDAB"></div>
+            </div>
+            <div class="filter-group">
+                <label for="toggleOnlyDAB">с выездом ДАБ</label>
+                <div class="toggle-switch" id="toggleOnlyDAB"></div>
+            </div>
+            <div class="filters-status" id="filtersStatus"></div>
         </div>
-        <div class="filter-group">
-            <label>
-                <input type="checkbox" id="filterNoExecutors"> Удалить заявки без исполнителей
-            </label>
-        </div>
-        <div class="filter-group">
-            <label>
-                <input type="checkbox" id="filterOnlyDAB"> Оставить заявки с выездом ДАБ
-            </label>
-        </div>
-        <div class="filter-group">
-            <label>
-                <input type="checkbox" id="filterOnlyNonDAB"> Оставить заявки без выезда ДАБ
-            </label>
-        </div>
-        <button class="btn" id="applyFilters">Применить фильтры</button>
-        <button class="btn" id="resetFilters">Сбросить фильтры</button>
-        <div class="filters-status" id="filtersStatus"></div>
     </div>
 
-    <div class="actions" id="actions" style="display: none;">
-        <div class="stats" id="stats"></div>
-        <div>
-            <button class="btn" id="deleteSelected">Удалить выбранные</button>
-            <button class="btn btn-warning" id="restoreAll">Восстановить все</button>
-            <button class="btn btn-success" id="exportBtn">
-                ⬇ Экспорт результата в CSV
-            </button>
-            <div class="executor-selector" id="executorSelector">
-                <label for="executorSelect">Выберите исполнителя:</label>
-                <select id="executorSelect">
-                    <option value="">-- Выберите исполнителя --</option>
-                </select>
-                <div class="executor-buttons">
-                    <button class="btn btn-executor" id="exportExecutorBtn">Экспорт по исполнителю</button>
-                    <button class="btn btn-executor" id="exportAllExecutorsBtn">Экспорт всех по исполнителям</button>
+    <div id="actions" style="display: none;">
+        <div class="stats" id="stats" style="margin-bottom: 16px;"></div>
+        
+        <div class="button-groups">
+            <div class="button-group">
+                <div class="button-group-label">Управление</div>
+                <div class="button-group-buttons">
+                    <button class="btn btn-ghost" id="deleteSelected">🗑 Удалить выбранные</button>
+                    <button class="btn btn-warning" id="restoreAll">↻ Восстановить все</button>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <div class="button-group-label">Аналитика</div>
+                <div class="button-group-buttons">
+                    <button class="btn btn-secondary" id="showStatsBtn">📊 Показать статистику</button>
+                </div>
+            </div>
+
+            <div class="button-group">
+                <div class="button-group-label">Выгрузка CSV</div>
+                <div class="button-group-buttons">
+                    <button class="btn btn-success" id="exportBtn">⬇ Общий экспорт</button>
+                    <button class="btn btn-executor" id="exportAllExecutorsBtn">⬇ Сортировка по исполнителям</button>
                 </div>
             </div>
         </div>
@@ -431,6 +374,7 @@
                 <tr>
                     <th class="delete-column"></th>
                     <th>№ Заявки</th>
+                    <th>Город</th>
                     <th>Дата закрытия</th>
                     <th>Вид</th>
                     <th>Категория причины</th>
@@ -442,57 +386,138 @@
                     <th>Время в работе ТО</th>
                 </tr>
             </thead>
-            <tbody id="tableBody">
-            </tbody>
+            <tbody id="tableBody"></tbody>
         </table>
+    </div>
+
+    <div class="stats-section" id="statsSection">
+        <div class="section-card">
+            <h2>📊 Статистика</h2>
+            
+            <div class="stats-summary" id="statsSummary">
+                <div class="summary-card">
+                    <div class="label">Всего заявок</div>
+                    <div class="value dark" id="summaryTotal">0</div>
+                </div>
+                <div class="summary-card">
+                    <div class="label">Общее время в ТО</div>
+                    <div class="value" id="summaryTotalTime">0 ч.</div>
+                </div>
+                <div class="summary-card">
+                    <div class="label">Среднее время</div>
+                    <div class="value dark" id="summaryAvgTime">0 мин.</div>
+                </div>
+                <div class="summary-card">
+                    <div class="label">Уникальных городов</div>
+                    <div class="value" id="summaryCities">0</div>
+                </div>
+                <div class="summary-card">
+                    <div class="label">Уникальных исполнителей</div>
+                    <div class="value dark" id="summaryExecutors">0</div>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="chart-card">
+                    <h3>⏱ Время в работе ТО по городам (часы)</h3>
+                    <div class="chart-container" id="cityTimeContainer">
+                        <canvas id="cityTimeChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>📍 Количество заявок по городам</h3>
+                    <div class="chart-container" id="cityCountContainer">
+                        <canvas id="cityCountChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>⏱ Время в работе ТО по исполнителям (часы)</h3>
+                    <div class="chart-container" id="executorTimeContainer">
+                        <canvas id="executorTimeChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>👤 Количество заявок по исполнителям</h3>
+                    <div class="chart-container" id="executorCountContainer">
+                        <canvas id="executorCountChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
     
     <div class="deleted-section" id="deletedSection">
-        <div class="deleted-header">
-            <h3>Удаленные заявки</h3>
-            <span id="deletedCount">0 заявок</span>
+        <div class="section-card">
+            <div class="deleted-header">
+                <h3>🗑 Удаленные заявки</h3>
+                <span id="deletedCount" style="color: var(--text-light); font-size: 0.85rem;">0 заявок</span>
+            </div>
+            <div style="overflow-x: auto;">
+                <table class="deleted-table" id="deletedTable">
+                    <thead>
+                        <tr>
+                            <th>№ Заявки</th>
+                            <th>Город</th>
+                            <th>Дата закрытия</th>
+                            <th>Вид</th>
+                            <th>Категория причины</th>
+                            <th>Исполнители</th>
+                            <th>Вып. действия</th>
+                            <th>Приоритет</th>
+                            <th>Передано в ТО</th>
+                            <th>ТО Завершено</th>
+                            <th>Время в работе ТО</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="deletedTableBody"></tbody>
+                </table>
+            </div>
         </div>
-        <table class="deleted-table" id="deletedTable">
-            <thead>
-                <tr>
-                    <th>№ Заявки</th>
-                    <th>Дата закрытия</th>
-                    <th>Вид</th>
-                    <th>Категория причины</th>
-                    <th>Исполнители</th>
-                    <th>Вып. действия</th>
-                    <th>Приоритет</th>
-                    <th>Передано в ТО</th>
-                    <th>ТО Завершено</th>
-                    <th>Время в работе ТО</th>
-                    <th>Действия</th>
-                </tr>
-            </thead>
-            <tbody id="deletedTableBody">
-            </tbody>
-        </table>
     </div>
 </div>
 
 <script>
-    // Индексы столбцов из вашего CSV (0-based)
     const COLS = {
-        TICKET: 0,      // A
-        CLOSE_DATE: 7,  // H
-        TYPE: 10,       // K
-        REASON_CAT: 11, // L
-        EXECUTORS: 21,  // V
-        ACTIONS: 22,    // W
-        PRIORITY: 28,   // AC
-        COMMENTS: 31    // AF
+        TICKET: 0, CITY: 1, CLOSE_DATE: 7, TYPE: 10, REASON_CAT: 11,
+        EXECUTORS: 21, ACTIONS: 22, PRIORITY: 28, COMMENTS: 31
     };
+
+    // 🎯 Приоритетный список исполнителей (Фамилия Имя)
+    // В выгрузке CSV эти сотрудники идут строго в указанном порядке,
+    // все остальные — после них в алфавитном порядке
+    const PRIORITY_EXECUTORS = [
+        'Чертищев Александр',
+        'Полудницын Александр',
+        'Коробов Александр',
+        'Худорожков Данил',
+        'Перловский Иван',
+        'Толстов Леонид',
+        'Фирцев Евгений',
+        'Махт Эдуард',
+        'Воронов Антон',
+        'Габдульбаров Александр',
+        'Федоров Вячеслав',
+        'Елькин Александр',
+        'Анохин Юрий',
+        'Моношков Максим',
+        'Панченко Сергей'
+    ];
 
     let originalData = [];
     let filteredData = [];
     let deletedData = [];
     let uniqueExecutors = [];
+    let filterNoTO = false;
+    let filterNoExecutors = false;
+    let filterOnlyDAB = false;
+    let filterOnlyNonDAB = false;
 
-    // DOM Elements
+    let cityTimeChart = null;
+    let cityCountChart = null;
+    let executorTimeChart = null;
+    let executorCountChart = null;
+
     const dropZone = document.getElementById('dropZone');
     const fileInput = document.getElementById('fileInput');
     const loader = document.getElementById('loader');
@@ -503,37 +528,51 @@
     const tableBody = document.getElementById('tableBody');
     const warningAlert = document.getElementById('warningAlert');
     const errorAlert = document.getElementById('errorAlert');
-    const filters = document.getElementById('filters');
-    const filterNoTO = document.getElementById('filterNoTO');
-    const filterNoExecutors = document.getElementById('filterNoExecutors');
-    const filterOnlyDAB = document.getElementById('filterOnlyDAB');
-    const filterOnlyNonDAB = document.getElementById('filterOnlyNonDAB');
-    const applyFilters = document.getElementById('applyFilters');
-    const resetFilters = document.getElementById('resetFilters');
+    const filtersCard = document.getElementById('filtersCard');
     const filtersStatus = document.getElementById('filtersStatus');
     const deleteSelected = document.getElementById('deleteSelected');
     const restoreAll = document.getElementById('restoreAll');
     const deletedSection = document.getElementById('deletedSection');
     const deletedCount = document.getElementById('deletedCount');
     const deletedTableBody = document.getElementById('deletedTableBody');
-    const executorSelector = document.getElementById('executorSelector');
-    const executorSelect = document.getElementById('executorSelect');
-    const exportExecutorBtn = document.getElementById('exportExecutorBtn');
     const exportAllExecutorsBtn = document.getElementById('exportAllExecutorsBtn');
+    const showStatsBtn = document.getElementById('showStatsBtn');
+    const statsSection = document.getElementById('statsSection');
 
-    // Event Listeners
+    const toggleNoTO = document.getElementById('toggleNoTO');
+    const toggleNoExecutors = document.getElementById('toggleNoExecutors');
+    const toggleOnlyDAB = document.getElementById('toggleOnlyDAB');
+    const toggleOnlyNonDAB = document.getElementById('toggleOnlyNonDAB');
+
+    toggleNoTO.addEventListener('click', () => {
+        toggleNoTO.classList.toggle('active');
+        filterNoTO = toggleNoTO.classList.contains('active');
+        applyAllFilters();
+    });
+
+    toggleNoExecutors.addEventListener('click', () => {
+        toggleNoExecutors.classList.toggle('active');
+        filterNoExecutors = toggleNoExecutors.classList.contains('active');
+        applyAllFilters();
+    });
+
+    toggleOnlyDAB.addEventListener('click', () => {
+        toggleOnlyDAB.classList.toggle('active');
+        filterOnlyDAB = toggleOnlyDAB.classList.contains('active');
+        applyAllFilters();
+    });
+
+    toggleOnlyNonDAB.addEventListener('click', () => {
+        toggleOnlyNonDAB.classList.toggle('active');
+        filterOnlyNonDAB = toggleOnlyNonDAB.classList.contains('active');
+        applyAllFilters();
+    });
+
     dropZone.addEventListener('click', () => fileInput.click());
-    
     fileInput.addEventListener('change', handleFile);
     
-    dropZone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        dropZone.classList.add('dragover');
-    });
-    
-    dropZone.addEventListener('dragleave', () => {
-        dropZone.classList.remove('dragover');
-    });
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => { dropZone.classList.remove('dragover'); });
     
     dropZone.addEventListener('drop', (e) => {
         e.preventDefault();
@@ -544,21 +583,17 @@
         }
     });
 
-    applyFilters.addEventListener('click', applyAllFilters);
-    resetFilters.addEventListener('click', resetAllFilters);
     deleteSelected.addEventListener('click', deleteSelectedRows);
     restoreAll.addEventListener('click', restoreAllRows);
     exportBtn.addEventListener('click', exportCSV);
-    exportExecutorBtn.addEventListener('click', exportByExecutor);
     exportAllExecutorsBtn.addEventListener('click', exportAllExecutors);
+    showStatsBtn.addEventListener('click', toggleStats);
 
     function showAlert(message, type = 'warning') {
         const alert = type === 'warning' ? warningAlert : errorAlert;
         alert.textContent = message;
         alert.style.display = 'block';
-        setTimeout(() => {
-            alert.style.display = 'none';
-        }, 5000);
+        setTimeout(() => { alert.style.display = 'none'; }, 5000);
     }
 
     function handleFile() {
@@ -568,8 +603,9 @@
         loader.style.display = 'block';
         tableWrapper.style.display = 'none';
         actions.style.display = 'none';
-        filters.style.display = 'none';
+        filtersCard.style.display = 'none';
         deletedSection.style.display = 'none';
+        statsSection.style.display = 'none';
         warningAlert.style.display = 'none';
         errorAlert.style.display = 'none';
 
@@ -598,7 +634,6 @@
     }
 
     function processData(csvText) {
-        // Разбиваем по строкам, игнорируя пустые
         const lines = csvText.split(/\r?\n/).filter(line => line.trim() !== '');
         if (lines.length < 2) {
             showAlert('Файл пуст или не содержит данных', 'error');
@@ -613,22 +648,26 @@
         tableBody.innerHTML = '';
         deletedTableBody.innerHTML = '';
 
-        // Пропускаем первую строку (заголовки)
+        filterNoTO = false;
+        filterNoExecutors = false;
+        filterOnlyDAB = false;
+        filterOnlyNonDAB = false;
+        toggleNoTO.classList.remove('active');
+        toggleNoExecutors.classList.remove('active');
+        toggleOnlyDAB.classList.remove('active');
+        toggleOnlyNonDAB.classList.remove('active');
+        filtersStatus.style.display = 'none';
+
         for (let i = 1; i < lines.length; i++) {
             const cols = parseCSVLine(lines[i]);
             if (cols.length < 32) {
-                // Попробуем обработать строки с меньшим количеством столбцов
                 if (cols.length > 25) {
-                    // Добавим недостающие столбцы
-                    while (cols.length < 32) {
-                        cols.push('');
-                    }
-                } else {
-                    continue;
-                }
+                    while (cols.length < 32) cols.push('');
+                } else continue;
             }
 
             const ticket = cols[COLS.TICKET] || '';
+            const city = cols[COLS.CITY] || '';
             const closeDate = cols[COLS.CLOSE_DATE] || '';
             const type = cols[COLS.TYPE] || '';
             const reasonCat = cols[COLS.REASON_CAT] || '';
@@ -637,12 +676,11 @@
             const priority = cols[COLS.PRIORITY] || '';
             const comments = cols[COLS.COMMENTS] || '';
 
-            // Анализ столбца AF (comments)
-            const { startTime, endTime, diff, isError } = extractTOTime(comments);
+            const { startTime, endTime, diff, diffMinutes, isError } = extractTOTime(comments);
 
             const rowData = {
-                ticket, closeDate, type, reasonCat, executors, actionsText, priority,
-                startTime, endTime, diff, isError,
+                ticket, city, closeDate, type, reasonCat, executors, actionsText, priority,
+                startTime, endTime, diff, diffMinutes, isError,
                 originalIndex: i - 1
             };
             
@@ -654,51 +692,76 @@
             return;
         }
 
-        // Собираем уникальных исполнителей
         collectUniqueExecutors();
-        
-        // Применяем фильтры по умолчанию
         applyAllFilters();
         
-        // Показываем результаты
-        stats.textContent = `Обработано строк: ${originalData.length}`;
+        stats.textContent = `📊 Обработано строк: ${originalData.length}`;
         tableWrapper.style.display = 'block';
-        actions.style.display = 'flex';
-        filters.style.display = 'flex';
+        actions.style.display = 'block';
+        filtersCard.style.display = 'block';
         exportBtn.disabled = false;
-        executorSelector.style.display = 'block';
     }
 
     function collectUniqueExecutors() {
         const executorsSet = new Set();
         
         originalData.forEach(item => {
-            // Разбиваем строку исполнителей по запятым
             const executorsList = item.executors.split(',').map(e => e.trim());
             
-            // Добавляем только непустые значения
             executorsList.forEach(executor => {
-                if (executor) {
+                if (executor && /[a-zA-Zа-яА-Я]/.test(executor)) {
                     executorsSet.add(executor);
                 }
             });
         });
         
-        // Сортируем исполнителей по алфавиту
         uniqueExecutors = Array.from(executorsSet).sort();
-        
-        // Заполняем выпадающий список
-        executorSelect.innerHTML = '<option value="">-- Выберите исполнителя --</option>';
-        uniqueExecutors.forEach(executor => {
-            const option = document.createElement('option');
-            option.value = executor;
-            option.textContent = executor;
-            executorSelect.appendChild(option);
+    }
+
+    /**
+     * Сортирует список исполнителей по приоритету:
+     * 1. Сначала приоритетные (в порядке из PRIORITY_EXECUTORS)
+     * 2. Потом все остальные (в алфавитном порядке)
+     * 
+     * Сравнивает по началу строки (startsWith), чтобы поддержать
+     * формат "Чертищев Александр Сергеевич" при запросе "Чертищев Александр"
+     */
+    function sortExecutorsByPriority(executorsList) {
+        const priorityGroups = {};
+        const others = [];
+
+        PRIORITY_EXECUTORS.forEach(name => {
+            priorityGroups[name] = [];
         });
+
+        executorsList.forEach(executor => {
+            // Ищем совпадение по началу строки:
+            // "Чертищев Александр Сергеевич" startsWith "Чертищев Александр" → true
+            const priorityIndex = PRIORITY_EXECUTORS.findIndex(p => executor.startsWith(p));
+            
+            if (priorityIndex !== -1) {
+                const key = PRIORITY_EXECUTORS[priorityIndex];
+                priorityGroups[key].push(executor);
+            } else {
+                others.push(executor);
+            }
+        });
+
+        const sorted = [];
+        
+        // Сначала приоритетные в заданном порядке
+        PRIORITY_EXECUTORS.forEach(name => {
+            const group = priorityGroups[name].sort();
+            sorted.push(...group);
+        });
+
+        // Потом остальные в алфавитном порядке
+        sorted.push(...others.sort());
+
+        return sorted;
     }
 
     function parseCSVLine(line) {
-        // Парсер CSV с разделителем ;
         const result = [];
         let current = '';
         let inQuotes = false;
@@ -719,16 +782,14 @@
     }
 
     function extractTOTime(text) {
-        // Ищем "Передано в ТО" с разными вариантами форматирования
         const startMatch = text.match(/Передано в ТО\s*[\[\s]*(\d{1,2}\.\d{1,2}\.\d{4}\s+\d{1,2}:\d{2})/);
-        
-        // Ищем "Работы ТО завершены" с разными вариантами форматирования
         const endMatch = text.match(/Работы ТО завершены\s*[\[\s]*(\d{1,2}\.\d{1,2}\.\d{4}\s+\d{1,2}:\d{2})/);
 
         const startTime = startMatch ? startMatch[1] : 'Не найдено';
         const endTime = endMatch ? endMatch[1] : 'Не найдено';
         
         let diff = 'Н/Д';
+        let diffMinutes = 0;
         let isError = false;
 
         if (startMatch && endMatch) {
@@ -741,6 +802,7 @@
                     diff = 'Ошибка (конец < начала)';
                     isError = true;
                 } else {
+                    diffMinutes = Math.floor(diffMs / 60000);
                     const hours = Math.floor(diffMs / 3600000);
                     const mins = Math.floor((diffMs % 3600000) / 60000);
                     diff = `${hours} ч. ${mins} мин.`;
@@ -751,29 +813,21 @@
             }
         }
 
-        return { startTime, endTime, diff, isError };
+        return { startTime, endTime, diff, diffMinutes, isError };
     }
 
     function parseDate(str) {
-        // str = "10.06.2026 12:48" или "15.06.2026 10:31"
         try {
-            // Удалим возможные скобки и лишние пробелы
             str = str.replace(/[\[\]]/g, '').trim();
             
             const [datePart, timePart] = str.split(' ');
             const [d, m, y] = datePart.split('.');
             const [h, min] = timePart.split(':');
             
-            // Проверим, что все части даты корректны
-            if (!d || !m || !y || !h || !min) {
-                return null;
-            }
+            if (!d || !m || !y || !h || !min) return null;
             
-            // Создаем дату с проверкой на корректность
             const date = new Date(y, m - 1, d, h, min);
-            if (isNaN(date)) {
-                return null;
-            }
+            if (isNaN(date)) return null;
             
             return date;
         } catch (e) {
@@ -794,6 +848,7 @@
         tr.innerHTML = `
             ${deleteColumn}
             <td>${data.ticket}</td>
+            <td>${data.city}</td>
             <td>${data.closeDate}</td>
             <td>${data.type}</td>
             <td>${data.reasonCat}</td>
@@ -816,6 +871,7 @@
 
         tr.innerHTML = `
             <td>${data.ticket}</td>
+            <td>${data.city}</td>
             <td>${data.closeDate}</td>
             <td>${data.type}</td>
             <td>${data.reasonCat}</td>
@@ -835,88 +891,61 @@
         filteredData = originalData.filter(item => {
             let keep = true;
             
-            // Фильтр: удалить заявки без передачи в ТО и выхода из ТО
-            if (filterNoTO.checked && (item.startTime === 'Не найдено' || item.endTime === 'Не найдено')) {
-                keep = false;
-            }
-            
-            // Фильтр: удалить заявки без исполнителей
-            if (filterNoExecutors.checked && !hasValidExecutor(item.executors)) {
-                keep = false;
-            }
-            
-            // Фильтр: оставить заявки с выездом ДАБ
-            if (filterOnlyDAB.checked && !isDABAction(item.actionsText)) {
-                keep = false;
-            }
-            
-            // Фильтр: оставить заявки без выезда ДАБ
-            if (filterOnlyNonDAB.checked && isDABAction(item.actionsText)) {
-                keep = false;
-            }
+            if (filterNoTO && (item.startTime === 'Не найдено' || item.endTime === 'Не найдено')) keep = false;
+            if (filterNoExecutors && !hasValidExecutor(item.executors)) keep = false;
+            if (filterOnlyDAB && isDABAction(item.actionsText)) keep = false;
+            if (filterOnlyNonDAB && !isDABAction(item.actionsText)) keep = false;
             
             return keep;
         });
         
-        // Обновляем статус фильтров
         updateFiltersStatus();
-        
-        // Перерисовываем таблицу
         renderTable();
+
+        if (statsSection.style.display !== 'none' && statsSection.style.display) {
+            generateCharts();
+        }
     }
 
     function hasValidExecutor(executorsString) {
-        // Проверяем, есть ли в строке хотя бы одна буква
         return /[a-zA-Zа-яА-Я]/.test(executorsString.trim());
     }
 
     function isDABAction(actionsText) {
-        // Проверяем, содержит ли текст "Выезд ДАБ"
         return actionsText.trim().toLowerCase().includes('выезд даб');
     }
 
     function updateFiltersStatus() {
         let statusText = '';
         
-        if (filterNoTO.checked) statusText += 'Удалены заявки без передачи в ТО и выхода из ТО, ';
-        if (filterNoExecutors.checked) statusText += 'Удалены заявки без исполнителей, ';
-        if (filterOnlyDAB.checked) statusText += 'Оставлены заявки с выездом ДАБ, ';
-        if (filterOnlyNonDAB.checked) statusText += 'Оставлены заявки без выезда ДАБ, ';
+        if (filterNoTO) statusText += 'без передачи в ТО • ';
+        if (filterNoExecutors) statusText += 'без исполнителей • ';
+        if (filterOnlyDAB) statusText += 'с выездом ДАБ • ';
+        if (filterOnlyNonDAB) statusText += 'без выезда ДАБ • ';
         
         if (statusText) {
-            statusText = statusText.slice(0, -2);
-            filtersStatus.textContent = `Применены фильтры: ${statusText}`;
+            statusText = statusText.slice(0, -3);
+            filtersStatus.innerHTML = `🚫 Исключены заявки: ${statusText}`;
             filtersStatus.style.display = 'block';
         } else {
             filtersStatus.style.display = 'none';
         }
     }
 
-    function resetAllFilters() {
-        filterNoTO.checked = false;
-        filterNoExecutors.checked = false;
-        filterOnlyDAB.checked = false;
-        filterOnlyNonDAB.checked = false;
-        filtersStatus.style.display = 'none';
-        applyAllFilters();
-    }
-
     function renderTable() {
         tableBody.innerHTML = '';
         
         if (filteredData.length === 0) {
-            tableBody.innerHTML = '<tr><td colspan="11" style="text-align: center; padding: 20px;">Нет данных для отображения после применения фильтров</td></tr>';
-            return;
+            tableBody.innerHTML = '<tr><td colspan="12" style="text-align: center; padding: 40px; color: var(--text-light);">Нет данных для отображения после применения фильтров</td></tr>';
+        } else {
+            filteredData.forEach(item => {
+                const row = renderRow(item);
+                tableBody.appendChild(row);
+            });
         }
         
-        filteredData.forEach(item => {
-            const row = renderRow(item);
-            tableBody.appendChild(row);
-        });
+        stats.textContent = `📊 Обработано строк: ${originalData.length} | Отображено: ${filteredData.length}`;
         
-        stats.textContent = `Обработано строк: ${originalData.length} | Отображено: ${filteredData.length}`;
-        
-        // Показываем/скрываем секцию удаленных заявок
         deletedSection.style.display = deletedData.length > 0 ? 'block' : 'none';
         deletedCount.textContent = `${deletedData.length} заявок`;
     }
@@ -933,7 +962,6 @@
             return parseInt(row.dataset.index);
         });
         
-        // Удаляем выбранные элементы из filteredData и добавляем в deletedData
         const itemsToDelete = [];
         const newFilteredData = [];
         
@@ -948,7 +976,6 @@
         filteredData = newFilteredData;
         deletedData = [...deletedData, ...itemsToDelete];
         
-        // Обновляем таблицу
         renderTable();
         renderDeletedTable();
     }
@@ -956,14 +983,11 @@
     function restoreAllRows() {
         if (deletedData.length === 0) return;
         
-        // Переносим все удаленные заявки обратно в filteredData
         filteredData = [...filteredData, ...deletedData];
         deletedData = [];
         
-        // Сортируем по оригинальному индексу
         filteredData.sort((a, b) => a.originalIndex - b.originalIndex);
         
-        // Обновляем таблицу
         renderTable();
         renderDeletedTable();
     }
@@ -972,7 +996,7 @@
         deletedTableBody.innerHTML = '';
         
         if (deletedData.length === 0) {
-            deletedTableBody.innerHTML = '<tr><td colspan="11" style="text-align: center; padding: 20px;">Удаленных заявок нет</td></tr>';
+            deletedTableBody.innerHTML = '<tr><td colspan="12" style="text-align: center; padding: 30px; color: var(--text-light);">Удаленных заявок нет</td></tr>';
             return;
         }
         
@@ -981,21 +1005,17 @@
             deletedTableBody.appendChild(row);
         });
         
-        // Добавляем обработчики для кнопок восстановления
         document.querySelectorAll('.restore-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const index = parseInt(btn.dataset.index);
                 const item = deletedData.find(item => item.originalIndex === index);
                 
                 if (item) {
-                    // Переносим в filteredData
                     filteredData.push(item);
                     filteredData.sort((a, b) => a.originalIndex - b.originalIndex);
                     
-                    // Удаляем из deletedData
                     deletedData = deletedData.filter(item => item.originalIndex !== index);
                     
-                    // Обновляем таблицы
                     renderTable();
                     renderDeletedTable();
                 }
@@ -1012,23 +1032,21 @@
         }
 
         const headers = [
-            '№ Заявки', 'Дата закрытия', 'Вид', 'Категория причины', 
-            'Исполнители', 'Вып. действия', 'Приоритет', 
-            'Передано в ТО', 'ТО Завершено', 'Время в работе ТО'
+            '№ Заявки', 'Приоритет', 'Город', 'Исполнители', 
+            'Передано в ТО', 'ТО Завершено', 'Время в работе ТО', 
+            'Вып. действия', 'Вид', 'Категория причины'
         ];
 
-        // Используем UTF-8 с BOM для корректного открытия в Excel
         let csvContent = "\uFEFF"; 
         csvContent += headers.join(';') + '\n';
 
         filteredData.forEach(row => {
             const line = [
-                row.ticket, row.closeDate, row.type, row.reasonCat, 
-                row.executors, row.actionsText, row.priority, 
-                row.startTime, row.endTime, row.diff
+                row.ticket, row.priority, row.city, row.executors, 
+                row.startTime, row.endTime, row.diff, 
+                row.actionsText, row.type, row.reasonCat
             ].map(val => {
                 const str = String(val);
-                // Экранируем кавычки и оборачиваем в кавычки если есть спецсимволы
                 if (str.includes(';') || str.includes('"') || str.includes('\n')) {
                     return `"${str.replace(/"/g, '""')}"`;
                 }
@@ -1050,97 +1068,42 @@
         document.body.removeChild(link);
     }
 
-    function exportByExecutor() {
-        const executor = executorSelect.value;
-        if (!executor) {
-            showAlert('Выберите исполнителя из списка');
-            return;
-        }
-
-        // Фильтруем заявки по выбранному исполнителю из filteredData
-        const executorData = filteredData.filter(item => {
-            const executorsList = item.executors.split(',').map(e => e.trim());
-            return executorsList.includes(executor);
-        });
-
-        if (executorData.length === 0) {
-            showAlert(`Заявок для исполнителя "${executor}" не найдено`, 'warning');
-            return;
-        }
-
-        const headers = [
-            '№ Заявки', 'Дата закрытия', 'Вид', 'Категория причины', 
-            'Исполнители', 'Вып. действия', 'Приоритет', 
-            'Передано в ТО', 'ТО Завершено', 'Время в работе ТО'
-        ];
-
-        // Используем UTF-8 с BOM для корректного открытия в Excel
-        let csvContent = "\uFEFF"; 
-        csvContent += headers.join(';') + '\n';
-
-        executorData.forEach(row => {
-            const line = [
-                row.ticket, row.closeDate, row.type, row.reasonCat, 
-                row.executors, row.actionsText, row.priority, 
-                row.startTime, row.endTime, row.diff
-            ].map(val => {
-                const str = String(val);
-                // Экранируем кавычки и оборачиваем в кавычки если есть спецсимволы
-                if (str.includes(';') || str.includes('"') || str.includes('\n')) {
-                    return `"${str.replace(/"/g, '""')}"`;
-                }
-                return str;
-            }).join(';');
-            csvContent += line + '\n';
-        });
-
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const link = document.createElement('a');
-        const url = URL.createObjectURL(blob);
-        
-        link.setAttribute('href', url);
-        link.setAttribute('download', `Анализ_ТО_${executor}_${new Date().toISOString().slice(0,10)}.csv`);
-        link.style.visibility = 'hidden';
-        
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-    }
-
     function exportAllExecutors() {
-        // Группируем заявки по исполнителям из filteredData
+        // Получаем отсортированный список исполнителей по приоритету
+        const sortedExecutors = sortExecutorsByPriority(uniqueExecutors);
+
         const executorGroups = {};
         
-        uniqueExecutors.forEach(executor => {
-            executorGroups[executor] = filteredData.filter(item => {
+        sortedExecutors.forEach(executor => {
+            const data = filteredData.filter(item => {
                 const executorsList = item.executors.split(',').map(e => e.trim());
                 return executorsList.includes(executor);
             });
+            if (data.length > 0) {
+                executorGroups[executor] = data;
+            }
         });
 
         const headers = [
-            '№ Заявки', 'Дата закрытия', 'Вид', 'Категория причины', 
-            'Исполнители', 'Вып. действия', 'Приоритет', 
-            'Передано в ТО', 'ТО Завершено', 'Время в работе ТО'
+            '№ Заявки', 'Приоритет', 'Город', 'Исполнители', 
+            'Передано в ТО', 'ТО Завершено', 'Время в работе ТО', 
+            'Вып. действия', 'Вид', 'Категория причины'
         ];
 
-        // Используем UTF-8 с BOM для корректного открытия в Excel
         let csvContent = "\uFEFF"; 
         csvContent += headers.join(';') + '\n';
 
-        // Добавляем заголовок для каждого исполнителя
-        uniqueExecutors.forEach(executor => {
-            if (executorGroups[executor].length > 0) {
-                csvContent += `\n;Заявки для исполнителя: ${executor}\n`;
+        sortedExecutors.forEach(executor => {
+            if (executorGroups[executor] && executorGroups[executor].length > 0) {
+                csvContent += `\n;Заявки для исполнителя: ${executor} (${executorGroups[executor].length} шт.)\n`;
                 
                 executorGroups[executor].forEach(row => {
                     const line = [
-                        row.ticket, row.closeDate, row.type, row.reasonCat, 
-                        row.executors, row.actionsText, row.priority, 
-                        row.startTime, row.endTime, row.diff
+                        row.ticket, row.priority, row.city, row.executors, 
+                        row.startTime, row.endTime, row.diff, 
+                        row.actionsText, row.type, row.reasonCat
                     ].map(val => {
                         const str = String(val);
-                        // Экранируем кавычки и оборачиваем в кавычки если есть спецсимволы
                         if (str.includes(';') || str.includes('"') || str.includes('\n')) {
                             return `"${str.replace(/"/g, '""')}"`;
                         }
@@ -1156,12 +1119,239 @@
         const url = URL.createObjectURL(blob);
         
         link.setAttribute('href', url);
-        link.setAttribute('download', `Анализ_ТО_все_исполнители_${new Date().toISOString().slice(0,10)}.csv`);
+        link.setAttribute('download', `Анализ_ТО_по_исполнителям_${new Date().toISOString().slice(0,10)}.csv`);
         link.style.visibility = 'hidden';
         
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+    }
+
+    function toggleStats() {
+        if (statsSection.style.display === 'none' || !statsSection.style.display) {
+            statsSection.style.display = 'block';
+            showStatsBtn.innerHTML = '📊 Скрыть статистику';
+            generateCharts();
+            setTimeout(() => {
+                statsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+        } else {
+            statsSection.style.display = 'none';
+            showStatsBtn.innerHTML = '📊 Показать статистику';
+        }
+    }
+
+    function adjustChartHeight(containerId, itemCount, isHorizontal = false) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+
+        const BASE_HEIGHT = 260;
+        
+        if (isHorizontal) {
+            const calculatedHeight = itemCount * 32 + 80;
+            const finalHeight = Math.max(BASE_HEIGHT, calculatedHeight);
+            container.style.height = `${finalHeight}px`;
+        } else {
+            if (itemCount > 8) {
+                const calculatedHeight = BASE_HEIGHT + (itemCount - 8) * 15;
+                container.style.height = `${Math.min(calculatedHeight, 500)}px`;
+            } else {
+                container.style.height = `${BASE_HEIGHT}px`;
+            }
+        }
+    }
+
+    function generateCharts() {
+        if (cityTimeChart) cityTimeChart.destroy();
+        if (cityCountChart) cityCountChart.destroy();
+        if (executorTimeChart) executorTimeChart.destroy();
+        if (executorCountChart) executorCountChart.destroy();
+
+        const cityStats = {};
+        filteredData.forEach(item => {
+            const city = item.city || 'Не указан';
+            if (!cityStats[city]) cityStats[city] = { time: 0, count: 0 };
+            cityStats[city].count++;
+            if (item.diffMinutes > 0) cityStats[city].time += item.diffMinutes;
+        });
+
+        const executorStats = {};
+        filteredData.forEach(item => {
+            const executorsList = item.executors.split(',').map(e => e.trim()).filter(e => /[a-zA-Zа-яА-Я]/.test(e));
+            executorsList.forEach(executor => {
+                if (!executorStats[executor]) executorStats[executor] = { time: 0, count: 0 };
+                executorStats[executor].count++;
+                if (item.diffMinutes > 0) executorStats[executor].time += item.diffMinutes;
+            });
+        });
+
+        const totalTickets = filteredData.length;
+        const totalMinutes = Object.values(cityStats).reduce((sum, s) => sum + s.time, 0);
+        const validTickets = filteredData.filter(i => i.diffMinutes > 0).length;
+        const avgMinutes = validTickets > 0 ? Math.round(totalMinutes / validTickets) : 0;
+        const citiesCount = Object.keys(cityStats).length;
+        const executorsCount = Object.keys(executorStats).length;
+
+        document.getElementById('summaryTotal').textContent = totalTickets;
+        
+        const totalHours = Math.floor(totalMinutes / 60);
+        const totalMins = totalMinutes % 60;
+        document.getElementById('summaryTotalTime').textContent = totalHours > 0 ? `${totalHours} ч. ${totalMins} мин.` : `${totalMins} мин.`;
+        
+        if (avgMinutes >= 60) {
+            const avgH = Math.floor(avgMinutes / 60);
+            const avgM = avgMinutes % 60;
+            document.getElementById('summaryAvgTime').textContent = `${avgH} ч. ${avgM} мин.`;
+        } else {
+            document.getElementById('summaryAvgTime').textContent = `${avgMinutes} мин.`;
+        }
+        
+        document.getElementById('summaryCities').textContent = citiesCount;
+        document.getElementById('summaryExecutors').textContent = executorsCount;
+
+        const cityTimeLabels = Object.keys(cityStats);
+        const cityTimeData = cityTimeLabels.map(city => parseFloat((cityStats[city].time / 60).toFixed(2)));
+        adjustChartHeight('cityTimeContainer', cityTimeLabels.length, false);
+        
+        cityTimeChart = new Chart(document.getElementById('cityTimeChart'), {
+            type: 'bar',
+            data: {
+                labels: cityTimeLabels,
+                datasets: [{
+                    label: 'Время в ТО (часы)',
+                    data: cityTimeData,
+                    backgroundColor: '#D11A5B',
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: { callbacks: { label: (ctx) => `${ctx.parsed.y} ч.` } }
+                },
+                scales: {
+                    y: { beginAtZero: true },
+                    x: {
+                        ticks: {
+                            maxRotation: cityTimeLabels.length > 6 ? 45 : 0,
+                            minRotation: cityTimeLabels.length > 6 ? 45 : 0,
+                            autoSkip: false
+                        }
+                    }
+                }
+            }
+        });
+
+        const cityCountLabels = Object.keys(cityStats);
+        const cityCountData = cityCountLabels.map(city => cityStats[city].count);
+        adjustChartHeight('cityCountContainer', cityCountLabels.length, false);
+        
+        cityCountChart = new Chart(document.getElementById('cityCountChart'), {
+            type: 'bar',
+            data: {
+                labels: cityCountLabels,
+                datasets: [{
+                    label: 'Количество заявок',
+                    data: cityCountData,
+                    backgroundColor: '#1C1C1E',
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, ticks: { stepSize: 1 } },
+                    x: {
+                        ticks: {
+                            maxRotation: cityCountLabels.length > 6 ? 45 : 0,
+                            minRotation: cityCountLabels.length > 6 ? 45 : 0,
+                            autoSkip: false
+                        }
+                    }
+                }
+            }
+        });
+
+        const executorTimeLabels = Object.keys(executorStats).sort((a, b) => executorStats[b].time - executorStats[a].time);
+        const executorTimeData = executorTimeLabels.map(executor => parseFloat((executorStats[executor].time / 60).toFixed(2)));
+        
+        const useHorizontalForExecutors = executorTimeLabels.length > 8;
+        
+        adjustChartHeight('executorTimeContainer', executorTimeLabels.length, useHorizontalForExecutors);
+        
+        executorTimeChart = new Chart(document.getElementById('executorTimeChart'), {
+            type: 'bar',
+            data: {
+                labels: executorTimeLabels,
+                datasets: [{
+                    label: 'Время в ТО (часы)',
+                    data: executorTimeData,
+                    backgroundColor: '#D11A5B',
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                indexAxis: useHorizontalForExecutors ? 'y' : 'x',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: (ctx) => {
+                                const val = useHorizontalForExecutors ? ctx.parsed.x : ctx.parsed.y;
+                                return `${val} ч.`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    [useHorizontalForExecutors ? 'x' : 'y']: { beginAtZero: true },
+                    [useHorizontalForExecutors ? 'y' : 'x']: {
+                        ticks: { autoSkip: false, font: { size: 11 } }
+                    }
+                }
+            }
+        });
+
+        const executorCountLabels = Object.keys(executorStats).sort((a, b) => executorStats[b].count - executorStats[a].count);
+        const executorCountData = executorCountLabels.map(executor => executorStats[executor].count);
+        
+        const useHorizontalForCount = executorCountLabels.length > 8;
+        
+        adjustChartHeight('executorCountContainer', executorCountLabels.length, useHorizontalForCount);
+        
+        executorCountChart = new Chart(document.getElementById('executorCountChart'), {
+            type: 'bar',
+            data: {
+                labels: executorCountLabels,
+                datasets: [{
+                    label: 'Количество заявок',
+                    data: executorCountData,
+                    backgroundColor: '#1C1C1E',
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                indexAxis: useHorizontalForCount ? 'y' : 'x',
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    [useHorizontalForCount ? 'x' : 'y']: { 
+                        beginAtZero: true, 
+                        ticks: { stepSize: 1 } 
+                    },
+                    [useHorizontalForCount ? 'y' : 'x']: {
+                        ticks: { autoSkip: false, font: { size: 11 } }
+                    }
+                }
+            }
+        });
     }
 </script>
 
